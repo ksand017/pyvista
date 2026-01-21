@@ -881,6 +881,9 @@ class WaveCal() :
         wave=np.zeros([hd.data.shape[0],len(wav)])
         bitmask=np.zeros_like(out,dtype=hd.bitmask.dtype)
         w=self.wave(image=hd.data.shape)
+        if hd.bitmask.dtype != np.int64:
+            print('array data type is not int64, chaging to int64')
+            hd.bitmask = hd.bitmask.astype(np.int64, copy=False)
         for i in range(len(out)) :
             sort=np.argsort(w[i,:])
             wmin=w[i,sort].min()
@@ -1651,6 +1654,10 @@ class Trace() :
             hd = dataclass.transpose(im)
         else :
             hd = im
+        if hd.bitmask.dtype != np.int64:
+            print('array data type is not int64, chaging to int64')
+            hd.bitmask = hd.bitmask.astype(np.int64, copy=False)
+
         nrows=hd.data.shape[0]
         ncols=hd.data.shape[-1]
         out=[]
@@ -1666,13 +1673,12 @@ class Trace() :
         else :
             rows = self.rows
 
-        print('extracting: ')
         for rows,model in zip(rows,self.model) :
             outrows=np.arange(rows[0]+buffer,rows[1]-buffer)
             noutrows=len(range(rows[0]+buffer,rows[1]-buffer))
             spec=np.zeros([noutrows,ncols])
             sig=np.zeros([noutrows,ncols])
-            bitmask=np.zeros([noutrows,ncols],dtype=np.uintc)
+            bitmask=np.zeros([noutrows,ncols],dtype=np.int32) #uintc
             cr=model(np.arange(ncols))
             cr-=cr[self.sc0]
             if plot is not None :

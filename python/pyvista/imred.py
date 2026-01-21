@@ -540,6 +540,8 @@ class Reducer() :
         -------
         image (Data ) : Data object, but noise will be incorrect without overscan subtraction
         """
+        # print('self.data.shape = ', self.data.shape)
+        print('self.bitmask.shape = ', self.bitmask.shape)
         out=[]
         # loop over different channels (if any)
         idet=0 
@@ -580,6 +582,11 @@ class Reducer() :
                 try : im=Data.read(file,hdu=ext,unit=u.dimensionless_unscaled)
                 except : raise RuntimeError('Error reading file: {:s}'.format(file))
                 im.data = im.data.astype(np.float32)
+
+            print('im.data.shape = ', im.data.shape)
+            # if im.bitmask != None:
+            #     print('im.bitmask.shape = ', im.bitmask.shape)
+
             im.header['FILE'] = os.path.basename(file)
             if 'OBJECT' not in im.header  or im.header['OBJECT'] == '':
                 if 'OBJNAME' in im.header and im.header['OBJNAME'] != '' : 
@@ -602,11 +609,20 @@ class Reducer() :
               im.uncertainty = StdDevUncertainty(np.sqrt( data/gain[0] + (rn/gain[0])**2 ))
             else :
               im.uncertainty = StdDevUncertainty(np.sqrt( data/gain + (rn/gain)**2 ))
-
+            
+            print('im.data.shape = ', im.data.shape)
+            # if im.bitmask != None:
+            #     print('im.bitmask.shape = ', im.bitmask.shape)
+            #     print('im.bitmask.max() = ', im.bitmask.max())
+            
             # Add mask
             pixmask = bitmask.PixelBitMask()
-            if self.bitmask is not None : im.bitmask = self.bitmask
-            else : im.bitmask = np.zeros(im.data.shape,dtype=np.short)
+            print('self.bitmask.shape = ', self.bitmask.shape)
+            print('self.bitmask.max() = ', self.bitmask.max())
+            # if self.bitmask is not None : im.bitmask = self.bitmask
+            # else : im.bitmask = np.zeros(im.data.shape,dtype=np.int64)
+            if im.bitmask is None : im.bitmask = self.bitmask
+            else : im.bitmask = np.zeros(im.data.shape,dtype=np.int64)
             if self.badpix is not None :
                 for badpix in self.badpix[idet] :
                     badpix.setval(im.bitmask,pixmask.getval('BADPIX'))
@@ -1654,7 +1670,7 @@ def mkmask(inst=None) :
                    image.BOX(yr=[0,1077],xr=[1196,1196]),
                    image.BOX(yr=[0,1077],xr=[0,0]) ]
 
-    mask = np.zeros([nrow,ncol],dtype=np.int16)
+    mask = np.zeros([nrow,ncol],dtype=np.float64) #int16
     for box in badpix :
         box.setval(mask,True)
 
